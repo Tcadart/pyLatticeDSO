@@ -11,15 +11,17 @@ For questions, suggestions, or collaboration opportunities, please contact:
 
 1. **Fork and Clone**: Fork the repository and clone your fork locally:
    ```bash
-   git clone https://github.com/yourusername/pyLattice.git
-   cd pyLatticeDesign
+   git clone https://github.com/yourusername/pyLatticeDSO.git
+   cd pyLatticeDSO
    ```
 
-2. **Environment Setup**: Create a development environment:
+2. **Environment Setup**: For design and surrogate work, follow the
+   [uv installation guide](docs/source/guides/Installation_tutorial.md#locked-design-environment-with-uv).
+   For simulation and simulation-driven optimization, use the pinned Conda environment.
    ```bash
-   conda create -n pyLatticeDesign-dev python=3.12
-   conda activate pyLatticeDesign-dev
-   pip install -e .[dev]
+   conda env create -f environment.yml
+   conda activate pyLatticeDSO
+   pip install -e .
    ```
 
 3. **Install Optional Dependencies** (if needed):

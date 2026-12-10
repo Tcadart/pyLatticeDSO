@@ -1,7 +1,8 @@
 # 📘 Installation Guide
 
 ## Overview
-This guide explains how to set up a Python environment with **conda** and install all dependencies required for both core functionality and optional modules.
+Use Conda for the full toolkit, including FEniCSx. The [locked uv environment](#locked-design-environment-with-uv)
+supports lattice design and relative-density surrogate tests.
 
 ---
 
@@ -41,7 +42,7 @@ This will install the core dependencies:
 ## 4. Install Optional Dependencies
 ### 4.1. Simulation (FEniCSx-based)
 The simulation backend relies on [FEniCSx](https://fenicsproject.org/).
-These packages are not available on PyPI and must be installed via conda-forge:
+Use conda-forge for the matching DOLFINx and `dolfinx_mpc` builds:
 ```bash
 conda install -c conda-forge fenics-dolfinx=0.9.0 dolfinx_mpc
 ```
@@ -52,7 +53,7 @@ This will install:
 - `petsc4py`
 - `dolfinx_mpc`
 
-⚠️ Do not attempt to install these packages with `pip`, as they require compiled binaries only distributed via `conda-forge`.
+The pinned environment provides a consistent build of DOLFINx, PETSc and MPI.
 
 #### 4.1.1. Linux / Ubuntu only
 `dolfinx_mpc` depends on PETSc, which is not available for Windows on conda-forge. The simulation part of the code must therefore be run on **Linux (e.g. Ubuntu)** or macOS. The design and mesh parts (`pyLatticeDesign`) work on Windows.
@@ -132,8 +133,52 @@ The exact tested versions are pinned in `environment.yml` (`conda env create -f 
 ---
 
 ## 6. Example Usage
-Run the provided examples from the `examples/` directory:
+Run the design example from the repository root:
 ```bash
-python examples/simple_BCC_plot.py
+python examples/design/simple_BCC_plot.py
 ```
+
+## Locked design environment with uv
+
+[uv](https://docs.astral.sh/uv/) resolves Python dependencies and synchronizes a virtual environment from a lockfile.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run these commands from the repository root.
+The uv workflow was validated on Ubuntu 24.04 (x86-64) with Python 3.10, 3.11 and 3.12. The Gmsh wheel requires native
+graphics libraries even when running headless.
+
+```bash
+sudo apt-get update && sudo apt-get install -y libglu1-mesa libxcursor1 libxinerama1 libxft2
+uv sync --project tools/uv --locked
+uv run --project tools/uv --locked python examples/design/simple_BCC_plot.py
+uv run --project tools/uv --locked pytest -v -rs
+```
+
+| Workflow | Locked uv environment | Conda `environment.yml` |
+|---|---|---|
+| `pyLatticeDesign` lattice generation, plots and Gmsh meshing | Validated | Validated |
+| `pyLatticeSim` numerical helpers used by the tests | Validated | Validated |
+| `pyLatticeSim` FEniCSx solvers and homogenization | Use Conda | Validated |
+| `pyLatticeOpti` relative-density surrogate evaluation | Validated, with model version warnings | Validated, with model version warnings |
+| `pyLatticeOpti` simulation-driven optimization | Use Conda | Validated |
+| Mesh trimming with Trimesh, Rtree and Embree | Outside this environment | Trimesh 5.1.1 also requires `embreex` for ray intersections |
+
+The `surrogate` dependency group is included by default. Pass `--no-default-groups` to both `uv sync` and `uv run`
+for a smaller core environment. Run the suite without a marker filter to include surrogate tests. Tests guarded by
+FEniCSx imports skip automatically. The committed scikit-learn models were serialized with different scikit-learn
+versions. A passing test suite verifies the bundled test cases only. For new results, use models trained in your
+active environment.
+
+The uv project installs the library from the checkout in editable mode. It resolves the core dependencies and the
+`optimization` extra from the root `pyproject.toml`. Keeping the uv project in `tools/uv/` avoids resolving the
+library's FEniCSx and PyEmbree extras from PyPI. The virtual environment lives under `tools/uv/.venv` by default.
+
+Edit the root `pyproject.toml` when changing library dependencies. Edit `tools/uv/pyproject.toml` for dependencies
+used exclusively by the uv environment. After changing either file, run `uv lock --project tools/uv` and review
+the lockfile diff. Use these commands for an intentional dependency upgrade.
+
+```bash
+uv lock --project tools/uv --upgrade
+uv sync --project tools/uv --locked
+```
+
+See [Reproducibility](Reproducibility.md#5-design-environment-benchmark) for the benchmark procedure.
 

@@ -19,8 +19,10 @@ by a JSON input file (cell geometries, cell sizes, radii, boundary conditions, .
 
 ## Installation
 
-The simulation module relies on FEniCSx, which is only distributed through conda-forge and requires Linux or macOS
-(on Windows, use WSL2). The tested environment is pinned in [`environment.yml`](environment.yml):
+### Full toolkit with Conda
+
+Use the environment in [`environment.yml`](environment.yml) for FEniCSx simulation and simulation-driven
+optimization. On Windows, run the Conda workflow in WSL2.
 
 ```bash
 git clone https://github.com/Tcadart/pyLatticeDSO.git
@@ -30,9 +32,22 @@ conda activate pyLatticeDSO
 pip install -e .
 ```
 
-The design module alone only needs `pip install -e .` (Python 3.10 to 3.12, any OS).
-See the [installation guide](docs/source/guides/Installation_tutorial.md) for the details, including Windows (WSL2)
-and Docker.
+### Locked design environment with uv
+
+[uv](https://docs.astral.sh/uv/) manages Python environments and installs the versions recorded in
+[`tools/uv/uv.lock`](tools/uv/uv.lock). After [installing uv](https://docs.astral.sh/uv/getting-started/installation/),
+run these commands from the repository root on Ubuntu 24.04 with Python 3.10, 3.11 or 3.12.
+
+```bash
+sudo apt-get update && sudo apt-get install -y libglu1-mesa libxcursor1 libxinerama1 libxft2
+uv sync --project tools/uv --locked
+uv run --project tools/uv --locked python examples/design/simple_BCC_plot.py
+uv run --project tools/uv --locked pytest -v -rs
+```
+
+This environment installs the library in editable mode for lattice design, plotting, Gmsh meshing and relative-density
+surrogate tests. `pip install -e .` remains available for the core package. See the
+[installation guide](docs/source/guides/Installation_tutorial.md) for environment coverage and lockfile maintenance.
 
 ## Quick start
 

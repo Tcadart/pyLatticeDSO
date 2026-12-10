@@ -29,6 +29,7 @@ a
 .idea
 fort.7
 __pycache__
+.venv/
 /src/Lattice.egg-info
 *.pkl
 *.stlbak
