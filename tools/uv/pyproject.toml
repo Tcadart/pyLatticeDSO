@@ -1,0 +1,15 @@
+[project]
+name = "pylattice-uv-environment"
+version = "0.0.0"
+requires-python = ">=3.10,<3.13"
+dependencies = ["pyLattice"]
+
+[dependency-groups]
+surrogate = ["pyLattice[optimization]"]
+
+[tool.uv]
+package = false
+default-groups = ["surrogate"]
+
+[tool.uv.sources]
+pylattice = { path = "../..", editable = true }

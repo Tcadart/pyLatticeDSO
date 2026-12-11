@@ -36,7 +36,8 @@ conda activate pyLatticeDSO
 pip install -e .
 ```
 
-The design module alone only needs `pip install -e .`.
+For core design, `pip install -e .` or the [locked uv environment](Installation_tutorial.md#locked-design-environment-with-uv)
+can be used. Reproduce the article's simulations with the environment above.
 
 ## 3. Computational requirements
 
@@ -61,6 +62,26 @@ pytest -v -m simulation   # simulation verification tests only
 | `Materials_test.py`, `Utils_test.py`, `Timing_test.py` | Material library, input files and utilities |
 | `Homogenization_verification_test.py` | Verification of the beam homogenization against the closed-form stiffness of the Cubic and BCC cells (relative error below 1e-3) |
 
-The simulation tests are skipped automatically when FEniCSx is not installed. The GitHub Actions workflow
-`.github/workflows/tests.yml` runs the tests on every push and pull request: the design tests with pip on Python 3.10,
-3.11 and 3.12, and the full suite in the environment of `environment.yml`.
+Tests that require FEniCSx skip automatically when it is unavailable. The GitHub Actions workflow
+`.github/workflows/tests.yml` runs the design suite with pip and uv on Python 3.10, 3.11 and 3.12 and the full
+suite with `environment.yml`. The uv job also runs relative-density surrogate tests.
+
+## 5. Design environment benchmark
+
+On Ubuntu, install the Gmsh system libraries, uv and Conda or micromamba as described in the
+[installation guide](Installation_tutorial.md). Run from the repository root with a Python patch version available
+from conda-forge.
+
+```bash
+python3.12 benchmarks/design_environments.py 3
+# To use micromamba
+CONDA_EXE=micromamba python3.12 benchmarks/design_environments.py 3
+```
+
+The script uses the versions in `tools/uv/uv.lock` for both installations, excluding the surrogate group. It
+verifies the installed Python package versions and requests the same Python patch version from Conda. It times
+fresh-prefix installation with cold and warm caches and repeats the install command against an existing prefix.
+The Conda route provisions Python and pip and installs the exported requirements with pip. The uv route uses
+the supplied Python interpreter. Resolution timings cover different operations, and the Conda environment size
+includes the interpreter and Conda runtime libraries. Cache sizes are reported separately. The benchmark covers
+the core design environment.
