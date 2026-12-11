@@ -44,19 +44,19 @@ def _finite_difference(predict, x0: np.ndarray, h: float = 1e-6) -> np.ndarray:
 
 @pytest.mark.parametrize("kernel", [
     RBF(length_scale=[1.0, 1.0]),
-    ConstantKernel(1.0) * RBF(length_scale=[1.0, 1.0]),
-    ConstantKernel(1.0) * RBF(length_scale=1.0) + WhiteKernel(1e-6),
+    ConstantKernel(2.0) * RBF(length_scale=[1.0, 1.0]),
+    ConstantKernel(2.0) * RBF(length_scale=1.0) + WhiteKernel(1e-6),
 ])
 @pytest.mark.parametrize("with_scaler, normalize_y", [(True, True), (False, False), (False, True)])
 def test_gp_mean_gradient_matches_finite_differences(kernel, with_scaler, normalize_y):
     x, y = _training_data()
-    gpr = GaussianProcessRegressor(kernel=kernel, normalize_y=normalize_y, random_state=0)
+    # Fix the kernel parameters and regularize the covariance to stabilize finite differences.
+    gpr = GaussianProcessRegressor(kernel=kernel, normalize_y=normalize_y, optimizer=None, alpha=1e-6)
     model = Pipeline([("x_scaler", StandardScaler()), ("gpr", gpr)]) if with_scaler else gpr
     model.fit(x, y)
 
     x0 = np.array([0.043, 0.067])
     gradient = gp_mean_gradient_rbf_pipeline(model, x0)
-    # Quasi-interpolating GPR: small steps are dominated by round-off, the length scales are ~1 (scaled) or ~0.1
     fd = _finite_difference(lambda p: float(model.predict(p[None, :])[0]), x0, h=1e-4)
     np.testing.assert_allclose(gradient, fd, rtol=1e-4, atol=1e-8)
 
